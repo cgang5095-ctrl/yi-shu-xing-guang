@@ -34,11 +34,21 @@ jobs:
             "site/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
           ]
           for rel in files:
+              parts = sorted(pathlib.Path(".").glob(rel + ".b64.part*"))
               src = pathlib.Path(rel + ".b64")
+              if parts:
+                  text = "".join(p.read_text() for p in parts)
+              elif src.exists():
+                  text = src.read_text()
+              else:
+                  raise SystemExit(f"missing b64 for {rel}")
               out = pathlib.Path(rel)
-              out.write_bytes(base64.b64decode("".join(src.read_text().split())))
-              src.unlink()
+              out.write_bytes(base64.b64decode("".join(text.split())))
               print(f"decoded {rel} ({out.stat().st_size} bytes)")
+              for p in parts:
+                  p.unlink()
+              if src.exists():
+                  src.unlink()
           PY
       - name: Setup Pages
         uses: actions/configure-pages@v5
