@@ -23,6 +23,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Decode binary vendor assets
+        run: |
+          python3 - << 'PY'
+          import base64, pathlib
+          files = [
+            "site/vendor/fonts/cinzel.woff2",
+            "site/vendor/hand_landmarker.task",
+            "site/vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+            "site/vendor/mediapipe/wasm/vision_wasm_nosimd_internal.wasm",
+          ]
+          for rel in files:
+              src = pathlib.Path(rel + ".b64")
+              out = pathlib.Path(rel)
+              out.write_bytes(base64.b64decode("".join(src.read_text().split())))
+              src.unlink()
+              print(f"decoded {rel} ({out.stat().st_size} bytes)")
+          PY
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
